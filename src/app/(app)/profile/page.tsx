@@ -1,133 +1,149 @@
 "use client";
 
-import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
-import Image from "next/image";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { HiOutlinePencilSquare, HiOutlineArrowRightOnRectangle } from "react-icons/hi2";
+import {
+  HiOutlinePencilSquare,
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineEnvelope,
+  HiOutlineClock,
+  HiOutlineCalendarDays,
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineSun,
+} from "react-icons/hi2";
 import { useSnackbar } from "@/components/Snackbar";
+import { Avatar, useDisplayName, useProfile } from "@/components/Avatar";
+import { Skeleton } from "@/components/attendance/shared";
+
+const RULES = [
+  { Icon: HiOutlineClock, title: "9 hours a day", body: "Each working day is measured against a 9h target." },
+  { Icon: HiOutlineCalendarDays, title: "24th → 23rd cycle", body: "A month's balance runs from the 24th to the 23rd." },
+  { Icon: HiOutlineAdjustmentsHorizontal, title: "Half days", body: "In at or after 10:30 and out by 16:30 counts as a 4.5h day." },
+  { Icon: HiOutlineSun, title: "Holidays, leave & WFH", body: "These days don't affect your balance. Sundays are holidays by default." },
+];
 
 export default function ProfilePage() {
-  const { data: session } = useSession();
   const queryClient = useQueryClient();
   const { showSnackbar } = useSnackbar();
-  const [editingName, setEditingName] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [customName, setCustomName] = useState("");
+  const { data: profile, isLoading } = useProfile();
+  const displayName = useDisplayName();
 
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["profile"],
-    queryFn: () => fetch("/api/users/profile").then((r) => r.json()),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: (name: string) =>
-      fetch("/api/users/profile", {
+  const update = useMutation({
+    mutationFn: async (name: string) => {
+      const res = await fetch("/api/users/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ customName: name }),
-      }),
+      });
+      if (!res.ok) throw new Error();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      setEditingName(false);
+      setEditing(false);
       showSnackbar("Profile updated", "success");
     },
     onError: () => showSnackbar("Failed to update profile", "error"),
   });
 
-  const displayName = profile?.displayName ?? profile?.name ?? (session?.user as { name?: string })?.name ?? "User";
-
-  const startEdit = () => {
-    setCustomName(profile?.customName ?? profile?.name ?? "");
-    setEditingName(true);
-  };
-
-  const saveName = () => {
-    updateMutation.mutate(customName);
-  };
-
   return (
-    <div className="space-y-6 px-4 py-6">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="text-xl font-semibold text-[#000000]">Profile</h1>
-        <p className="mt-1 text-sm text-[#6B7280]">Manage your account</p>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <p className="text-sm font-medium text-muted">Account</p>
+        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-ink md:text-3xl">Profile</h1>
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="rounded-2xl bg-white p-6 shadow-sm border border-[#E5E7EB]"
+        transition={{ delay: 0.05 }}
+        className="overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-line/60"
       >
-        <div className="flex flex-col items-center gap-4">
-          {profile?.profileImage || (session?.user as { image?: string })?.image ? (
-            <Image
-              src={profile?.profileImage || (session?.user as { image?: string })?.image || ""}
-              alt=""
-              width={80}
-              height={80}
-              className="rounded-full"
-            />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#FDE8EA] text-2xl font-semibold text-[#cc161c]">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
-          )}
-          {editingName ? (
-            <div className="w-full space-y-2">
+        <div className="h-24 bg-gradient-to-br from-brand via-rose-500 to-orange-400" />
+        <div className="-mt-10 px-6 pb-6">
+          <Avatar name={displayName} src={profile?.profileImage || undefined} size={80} />
+          {isLoading ? (
+            <Skeleton className="mt-4 h-12 w-48" />
+          ) : editing ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                update.mutate(customName.trim());
+              }}
+              className="mt-4 flex flex-col gap-2 sm:flex-row"
+            >
               <input
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="Display name"
-                className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-center"
+                maxLength={100}
                 autoFocus
+                className="flex-1 rounded-xl border border-line bg-surface px-4 py-2.5 text-ink outline-none focus:border-brand/50 focus:ring-4 focus:ring-brand/10"
               />
               <div className="flex gap-2">
                 <button
-                  onClick={saveName}
-                  disabled={updateMutation.isPending}
-                  className="flex-1 rounded-xl bg-[#cc161c] py-2.5 text-white font-medium hover:bg-[#a81218]"
+                  type="submit"
+                  disabled={update.isPending}
+                  className="flex-1 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                 >
-                  Save
+                  {update.isPending ? "Saving…" : "Save"}
                 </button>
-                <button
-                  onClick={() => setEditingName(false)}
-                  className="flex-1 rounded-xl border border-[#E5E7EB] py-2.5"
-                >
+                <button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-xl border border-line px-5 py-2.5 text-sm font-semibold">
                   Cancel
                 </button>
               </div>
-            </div>
+            </form>
           ) : (
-            <>
-              <span className="text-lg font-semibold text-[#000000]">{displayName}</span>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-ink">{displayName}</h2>
+                {profile?.email && (
+                  <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-muted">
+                    <HiOutlineEnvelope className="h-4 w-4" /> {profile.email}
+                  </p>
+                )}
+              </div>
               <button
-                onClick={startEdit}
-                className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] px-4 py-2 text-sm text-[#cc161c]"
+                onClick={() => {
+                  setCustomName(profile?.customName || profile?.name || "");
+                  setEditing(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-zinc-200/60"
               >
-                <HiOutlinePencilSquare className="h-4 w-4" />
-                Edit name
+                <HiOutlinePencilSquare className="h-4 w-4" /> Edit name
               </button>
-            </>
-          )}
-          {profile?.email && (
-            <span className="text-sm text-[#6B7280]">{profile.email}</span>
+            </div>
           )}
         </div>
       </motion.div>
 
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <h2 className="mb-3 text-base font-bold text-ink">How your time is counted</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {RULES.map(({ Icon, title, body }) => (
+            <div key={title} className="flex gap-3 rounded-3xl bg-card p-4 shadow-card ring-1 ring-line/60">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+                <Icon className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-ink">{title}</p>
+                <p className="mt-0.5 text-sm text-muted">{body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </motion.section>
+
       <motion.button
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.99 }}
         onClick={() => signOut({ callbackUrl: "/login" })}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 py-4 text-red-600 font-medium"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-card py-4 font-semibold text-brand shadow-card ring-1 ring-line/60 hover:bg-brand-soft"
       >
         <HiOutlineArrowRightOnRectangle className="h-5 w-5" />
         Log out

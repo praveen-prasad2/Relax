@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { BottomNavbar } from "@/components/BottomNavbar";
-import { Header } from "@/components/Header";
+import { Header, Sidebar } from "@/components/Header";
 import { MidnightRefresher } from "@/components/MidnightRefresher";
 
 export default async function AppLayout({
@@ -14,10 +14,11 @@ export default async function AppLayout({
   if (!session) redirect("/login");
 
   return (
-    <div className="min-h-screen bg-white pb-20">
+    <div className="min-h-dvh bg-surface md:pl-64">
       <MidnightRefresher />
+      <Sidebar />
       <Header />
-      <main className="mx-auto w-full max-w-lg md:max-w-none md:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-10">{children}</main>
       <BottomNavbar />
     </div>
   );

@@ -48,7 +48,7 @@ export async function getAuthEmail(req: NextRequest): Promise<string | null> {
     }
     // Must pass the real NextRequest: getToken uses SessionStore which reads req.cookies.getAll(),
     // not the Cookie header alone. A fake { headers: { cookie } } leaves cookies undefined → always 401.
-    const token = await getToken({ req: req as any, secret });
+    const token = await getToken({ req: req as unknown as Parameters<typeof getToken>[0]["req"], secret });
     if (!token) {
       logApi(TAG, "getToken returned null — check NEXTAUTH_SECRET, cookie, expiry");
     } else if (dbg()) {

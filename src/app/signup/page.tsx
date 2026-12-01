@@ -3,9 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { HiOutlineEye, HiOutlineEyeSlash } from "react-icons/hi2";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  HiOutlineEye,
+  HiOutlineEyeSlash,
+  HiOutlineExclamationCircle,
+  HiCheckCircle,
+  HiOutlineEnvelopeOpen,
+  HiOutlineArrowLeft,
+} from "react-icons/hi2";
 import { useSnackbar } from "@/components/Snackbar";
+import { AuthShell, Field, inputClass, primaryButtonClass } from "@/components/AuthShell";
+
+const PASSWORD_RULES = [
+  { label: "8+ characters", test: (p: string) => p.length >= 8 },
+  { label: "1 uppercase", test: (p: string) => /[A-Z]/.test(p) },
+  { label: "1 number", test: (p: string) => /\d/.test(p) },
+  { label: "1 special", test: (p: string) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(p) },
+];
 
 export default function SignupPage() {
   const router = useRouter();
@@ -29,21 +44,13 @@ export default function SignupPage() {
     }
   };
 
-  const validatePassword = (p: string) => {
-    if (p.includes(" ")) return "Spaces not allowed";
-    if (p.length < 8) return "Min 8 characters";
-    if (!/[A-Z]/.test(p)) return "1 uppercase required";
-    if (!/\d/.test(p)) return "1 number required";
-    if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(p)) return "1 special character required";
-    return "";
-  };
+  const passwordOk = PASSWORD_RULES.every((r) => r.test(password));
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const pwErr = validatePassword(password);
-    if (pwErr) {
-      setError(pwErr);
+    if (!passwordOk) {
+      setError("Password doesn't meet all requirements yet");
       return;
     }
     setLoading(true);
@@ -55,17 +62,13 @@ export default function SignupPage() {
       });
       const data = await parseJson(res);
       if (!res.ok) {
-        const msg = data.error || "Failed to send OTP";
-        setError(msg);
-        showSnackbar(msg, "error");
+        setError(data.error || "Failed to send OTP");
         return;
       }
-      showSnackbar("OTP sent to your email", "success");
+      showSnackbar("Verification code sent", "success");
       setStep("otp");
-    } catch (err) {
-      const msg = "Network error. Please try again.";
-      setError(msg);
-      showSnackbar(msg, "error");
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -83,51 +86,44 @@ export default function SignupPage() {
       });
       const data = await parseJson(res);
       if (!res.ok) {
-        const msg = data.error || "Verification failed";
-        setError(msg);
-        showSnackbar(msg, "error");
+        setError(data.error || "Verification failed");
         return;
       }
       showSnackbar("Account created successfully", "success");
       router.push("/login?registered=1");
-    } catch (err) {
-      const msg = "Network error. Please try again.";
-      setError(msg);
-      showSnackbar(msg, "error");
+    } catch {
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  const errorBox = error && (
+    <p className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
+      <HiOutlineExclamationCircle className="h-5 w-5 shrink-0" />
+      {error}
+    </p>
+  );
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-sm space-y-6"
-      >
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-[#000000]">
-            TimeForge <span className="text-lg font-normal text-[#6B7280]">by Praveen</span>
-          </h1>
-          <p className="mt-2 text-[#6B7280]">Create your account</p>
-        </div>
+    <AuthShell
+      title={step === "form" ? "Create your account" : "Check your inbox"}
+      subtitle={step === "form" ? "It takes less than a minute." : "Enter the 6-digit code we just sent."}
+    >
+      <AnimatePresence mode="wait" initial={false}>
         {step === "form" ? (
-          <form onSubmit={handleSendOtp} className="rounded-2xl bg-white p-6 shadow-lg border border-[#E5E7EB] space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1.5">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-[#000000]"
-                placeholder="you@example.com"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1.5">Username</label>
+          <motion.form
+            key="form"
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            onSubmit={handleSendOtp}
+            className="space-y-4"
+          >
+            <Field label="Email">
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" className={inputClass} placeholder="you@example.com" />
+            </Field>
+            <Field label="Username" hint="Letters, numbers and underscores">
               <input
                 type="text"
                 value={username}
@@ -136,13 +132,27 @@ export default function SignupPage() {
                 minLength={3}
                 maxLength={30}
                 pattern="[a-zA-Z0-9_]+"
-                className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-[#000000]"
+                autoComplete="username"
+                className={inputClass}
                 placeholder="johndoe"
               />
-              <p className="mt-1 text-xs text-[#6B7280]">Letters, numbers, underscores only</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1.5">Password</label>
+            </Field>
+            <Field
+              label="Password"
+              hint={
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {PASSWORD_RULES.map((r) => {
+                    const ok = r.test(password);
+                    return (
+                      <span key={r.label} className={`inline-flex items-center gap-1 font-medium transition-colors ${ok ? "text-emerald-600" : "text-subtle"}`}>
+                        <HiCheckCircle className="h-3.5 w-3.5" />
+                        {r.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              }
+            >
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -150,69 +160,79 @@ export default function SignupPage() {
                   onChange={(e) => setPassword(e.target.value.replace(/\s/g, ""))}
                   required
                   minLength={8}
-                  className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 pr-12 text-[#000000]"
+                  autoComplete="new-password"
+                  className={`${inputClass} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#000000]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:text-ink"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                {showPassword ? <HiOutlineEyeSlash className="h-5 w-5" /> : <HiOutlineEye className="h-5 w-5" />}
+                  {showPassword ? <HiOutlineEyeSlash className="h-5 w-5" /> : <HiOutlineEye className="h-5 w-5" />}
                 </button>
               </div>
-              <p className="mt-1 text-xs text-[#6B7280]">1 uppercase, 1 number, 1 special char. No spaces. Min 8 chars</p>
-            </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-[#cc161c] py-3.5 px-4 text-white font-medium hover:bg-[#a81218] disabled:opacity-50"
-            >
-              {loading ? "Sending OTP..." : "Send verification code"}
+            </Field>
+            {errorBox}
+            <button type="submit" disabled={loading} className={primaryButtonClass}>
+              {loading ? "Sending code…" : "Continue"}
             </button>
-          </form>
+          </motion.form>
         ) : (
-          <form onSubmit={handleVerifyOtp} className="rounded-2xl bg-white p-6 shadow-lg border border-[#E5E7EB] space-y-4">
-            <p className="text-sm text-[#6B7280]">
-              We sent a 6-digit code to <strong>{email}</strong>
-            </p>
-            <div>
-              <label className="block text-sm font-medium text-[#374151] mb-1.5">Verification code</label>
+          <motion.form
+            key="otp"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 12 }}
+            onSubmit={handleVerifyOtp}
+            className="space-y-4"
+          >
+            <div className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-line">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <HiOutlineEnvelopeOpen className="h-5 w-5" />
+              </span>
+              <p className="min-w-0 text-sm text-muted">
+                Sent to <b className="block truncate font-semibold text-ink">{email}</b>
+              </p>
+            </div>
+            <Field label="Verification code">
               <input
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 required
                 maxLength={6}
-                className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-[#000000] text-center text-lg tracking-widest"
-                placeholder="000000"
+                autoFocus
+                className={`${inputClass} text-center text-2xl font-bold tracking-[0.5em] tabular`}
+                placeholder="••••••"
               />
-            </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-[#cc161c] py-3.5 px-4 text-white font-medium hover:bg-[#a81218] disabled:opacity-50"
-            >
-              {loading ? "Verifying..." : "Verify & create account"}
+            </Field>
+            {errorBox}
+            <button type="submit" disabled={loading || otp.length !== 6} className={primaryButtonClass}>
+              {loading ? "Verifying…" : "Verify & create account"}
             </button>
             <button
               type="button"
-              onClick={() => setStep("form")}
-              className="w-full text-sm text-[#6B7280]"
+              onClick={() => {
+                setStep("form");
+                setError("");
+                setOtp("");
+              }}
+              className="inline-flex w-full items-center justify-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"
             >
-              Use different email
+              <HiOutlineArrowLeft className="h-4 w-4" /> Use a different email
             </button>
-          </form>
+          </motion.form>
         )}
-        <p className="text-center text-sm text-[#6B7280]">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-[#cc161c]">
-            Sign in
-          </Link>
-        </p>
-      </motion.div>
-    </div>
+      </AnimatePresence>
+      <p className="mt-8 text-center text-sm text-muted lg:text-left">
+        Already have an account?{" "}
+        <Link href="/login" className="font-semibold text-brand hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

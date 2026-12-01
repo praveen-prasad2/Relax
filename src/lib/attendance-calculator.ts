@@ -71,7 +71,7 @@ export function getAttendanceMonthFromDate(date: Date): { year: number; month: n
 export function generateMonthDateKeys(year: number, month: number): string[] {
   const { start, end } = getAttendanceMonthBounds(year, month);
   const keys: string[] = [];
-  let cur = new Date(start.getTime());
+  const cur = new Date(start.getTime());
   while (cur <= end) {
     keys.push(toDateKey(cur));
     cur.setUTCDate(cur.getUTCDate() + 1);

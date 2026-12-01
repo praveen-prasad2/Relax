@@ -3,36 +3,31 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { HiOutlineHome, HiOutlineCalendarDays, HiOutlineUser } from "react-icons/hi2";
-
-const navItems = [
-  { href: "/dashboard", label: "Home", Icon: HiOutlineHome },
-  { href: "/attendance", label: "Attendance", Icon: HiOutlineCalendarDays },
-  { href: "/profile", label: "Profile", Icon: HiOutlineUser },
-];
+import { NAV_ITEMS, isActive } from "./nav";
 
 export function BottomNavbar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5E7EB] bg-white/95 backdrop-blur safe-area-bottom">
-      <div className="flex h-16 items-center justify-around">
-        {navItems.map(({ href, label, Icon }) => {
-          const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+    <nav className="fixed inset-x-0 bottom-0 z-40 px-4 pb-3 md:hidden safe-area-bottom">
+      <div className="mx-auto flex max-w-sm items-center justify-around rounded-[22px] bg-ink/95 p-1.5 shadow-lift backdrop-blur-xl">
+        {NAV_ITEMS.map(({ href, label, Icon }) => {
+          const active = isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
-              className="flex min-w-[64px] flex-col items-center justify-center gap-1 py-2 transition-colors active:opacity-70"
+              className="relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-2 active:scale-95 transition-transform"
             >
-              {active ? (
-                <motion.div layoutId="nav-indicator" className="rounded-full p-1" transition={{ type: "spring", stiffness: 300, damping: 30 }}>
-                  <Icon className="h-6 w-6 text-[#cc161c]" />
-                </motion.div>
-              ) : (
-                <Icon className="h-6 w-6 text-[#737373]" />
+              {active && (
+                <motion.span
+                  layoutId="bottom-nav-pill"
+                  className="absolute inset-0 rounded-2xl bg-white/12"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                />
               )}
-              <span className={`text-xs ${active ? "text-[#cc161c] font-medium" : "text-[#737373]"}`}>{label}</span>
+              <Icon className={`relative h-[22px] w-[22px] ${active ? "text-white" : "text-white/50"}`} />
+              <span className={`relative text-[11px] font-semibold ${active ? "text-white" : "text-white/50"}`}>{label}</span>
             </Link>
           );
         })}

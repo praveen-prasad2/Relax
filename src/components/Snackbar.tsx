@@ -37,23 +37,24 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   return (
     <SnackbarContext.Provider value={{ showSnackbar }}>
       {children}
-      <div className="fixed bottom-4 left-4 right-4 z-50 flex flex-col gap-2 pointer-events-none md:left-auto md:right-4 md:max-w-sm">
+      <div className="pointer-events-none fixed inset-x-4 top-4 z-60 flex flex-col items-center gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:items-end">
         <AnimatePresence>
           {snackbars.map((s) => (
             <motion.div
               key={s.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              layout
+              role="status"
+              initial={{ opacity: 0, y: -12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2 }}
-              className={`rounded-xl px-4 py-3 shadow-lg pointer-events-auto ${
-                s.type === "success"
-                  ? "bg-emerald-600 text-white"
-                  : s.type === "error"
-                    ? "bg-red-600 text-white"
-                    : "bg-[#374151] text-white"
-              }`}
+              className="pointer-events-auto flex items-center gap-2.5 rounded-2xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-lift"
             >
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  s.type === "success" ? "bg-emerald-400" : s.type === "error" ? "bg-rose-400" : "bg-white/60"
+                }`}
+              />
               {s.message}
             </motion.div>
           ))}

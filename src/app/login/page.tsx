@@ -4,10 +4,9 @@ import { useState, Suspense, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import { HiOutlineEye, HiOutlineEyeSlash } from "react-icons/hi2";
+import { HiOutlineEye, HiOutlineEyeSlash, HiOutlineExclamationCircle } from "react-icons/hi2";
 import { useSnackbar } from "@/components/Snackbar";
-import Image from "next/image";
+import { AuthShell, Field, inputClass, primaryButtonClass } from "@/components/AuthShell";
 
 function LoginForm() {
   const router = useRouter();
@@ -29,16 +28,10 @@ function LoginForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    const res = await signIn("credentials", { email, password, redirect: false });
     setLoading(false);
     if (res?.error) {
-      const msg = "Invalid email or password";
-      setError(msg);
-      showSnackbar(msg, "error");
+      setError("Invalid email or password");
       return;
     }
     showSnackbar("Signed in successfully", "success");
@@ -46,75 +39,62 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="w-full max-w-sm space-y-6"
-      >
-        <div className="text-center">
-          <div className="flex justify-center items-center">
-          
-            <Image src="/logoo.png" alt="TimeForge" width={100} height={100} />
-          </div>
-          <h1 className="text-[40px] font-bold">Time<span className="text-[#cc161c]">Forge</span></h1>
-        </div>
-        <form onSubmit={handleSubmit} className="rounded-2xl bg-white p-6 shadow-lg border border-[#E5E7EB] space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-[#374151] mb-1.5">Email</label>
+    <AuthShell title="Welcome back" subtitle="Sign in to track today's hours.">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field label="Email">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            className={inputClass}
+            placeholder="you@example.com"
+          />
+        </Field>
+        <Field label="Password">
+          <div className="relative">
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 text-[#000000]"
-              placeholder="you@example.com"
+              autoComplete="current-password"
+              className={`${inputClass} pr-12`}
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((p) => !p)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted hover:text-ink"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <HiOutlineEyeSlash className="h-5 w-5" /> : <HiOutlineEye className="h-5 w-5" />}
+            </button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-[#374151] mb-1.5">Password</label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full rounded-xl border border-[#E5E7EB] px-4 py-3 pr-12 text-[#000000]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#000000]"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <HiOutlineEyeSlash className="h-5 w-5" /> : <HiOutlineEye className="h-5 w-5" />}
-              </button>
-            </div>
-          </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-[#cc161c] py-3.5 px-4 text-white font-medium hover:bg-[#a81218] disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Sign in"}
-          </button>
-          <p className="text-center text-sm text-[#6B7280]">
-            Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-medium text-[#cc161c]">
-              Sign up
-            </Link>
+        </Field>
+        {error && (
+          <p className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-700">
+            <HiOutlineExclamationCircle className="h-5 w-5 shrink-0" />
+            {error}
           </p>
-        </form>
-      </motion.div>
-    </div>
+        )}
+        <button type="submit" disabled={loading} className={primaryButtonClass}>
+          {loading ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+      <p className="mt-8 text-center text-sm text-muted lg:text-left">
+        New to TimeForge?{" "}
+        <Link href="/signup" className="font-semibold text-brand hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
       <LoginForm />
     </Suspense>
   );
